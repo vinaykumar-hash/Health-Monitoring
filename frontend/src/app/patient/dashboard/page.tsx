@@ -36,6 +36,7 @@ export default function PatientDashboard() {
   const [selectedMeasurement, setSelectedMeasurement] = useState<any>(null);
   const [pastReports, setPastReports] = useState<any[]>([]);
   const [expandedReport, setExpandedReport] = useState<string | null>(null);
+  const [uploadType, setUploadType] = useState<"blood_test" | "ecg">("blood_test");
   const [activeTab, setActiveTab] = useState<"upload" | "history">("upload");
 
   const fetchHistory = async () => {
@@ -62,7 +63,7 @@ export default function PatientDashboard() {
     const formData = new FormData();
     formData.append("file", file);
     formData.append("patient_id", PATIENT_ID);
-    formData.append("report_type", "blood_test");
+    formData.append("report_type", uploadType);
     formData.append("report_date", new Date().toISOString().split("T")[0]);
 
     try {
@@ -93,7 +94,7 @@ export default function PatientDashboard() {
 
   const risk = analysisResult?.risk_assessment;
   const riskLevel: RiskLevel = risk?.overall_risk || "low";
-  const uploadBoxClass = "border-2 border-dashed rounded-2xl p-12 text-center transition-all " + (dragOver ? "border-emerald-500 bg-emerald-50" : "border-slate-300 bg-white");
+  const uploadBoxClass = "border-2 border-dashed rounded-2xl py-24 px-12 min-h-[350px] flex flex-col justify-center items-center text-center transition-all " + (dragOver ? "border-emerald-500 bg-emerald-50 scale-[1.02] shadow-lg" : "border-slate-300 bg-white hover:border-emerald-400 hover:bg-slate-50");
   const riskBannerClass = "p-6 rounded-2xl border-2 " + riskColors[riskLevel];
 
   const toggleReport = (id: string) => {
@@ -344,15 +345,39 @@ export default function PatientDashboard() {
 
         {activeTab === "upload" && (
           <main className="space-y-8">
+            
+            <div className="flex justify-between items-center bg-white p-4 rounded-xl shadow-sm border border-emerald-100/50">
+              <h2 className="text-lg font-bold text-slate-800">Select Report Type</h2>
+              <div className="flex bg-slate-100 rounded-lg p-1">
+                <button
+                  onClick={() => setUploadType("blood_test")}
+                  className={`px-4 py-1.5 text-sm font-medium rounded-md transition-colors ${uploadType === "blood_test" ? "bg-white text-emerald-700 shadow-sm" : "text-slate-500 hover:text-slate-700"}`}
+                >
+                  Blood Test
+                </button>
+                <button
+                  onClick={() => setUploadType("ecg")}
+                  className={`px-4 py-1.5 text-sm font-medium rounded-md transition-colors ${uploadType === "ecg" ? "bg-white text-emerald-700 shadow-sm" : "text-slate-500 hover:text-slate-700"}`}
+                >
+                  ECG Scan
+                </button>
+              </div>
+            </div>
+
             <div
               onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
               onDragLeave={() => setDragOver(false)}
               onDrop={handleDrop}
               className={uploadBoxClass}
             >
-              <h2 className="text-xl font-semibold text-slate-800 mb-2">Upload Medical Report</h2>
-              <p className="text-slate-500 mb-6">Drag and drop a PDF or image, or click to browse</p>
-              <label className="inline-flex items-center px-6 py-3 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 cursor-pointer transition-colors font-medium">
+              <div className="w-20 h-20 bg-emerald-50 rounded-full flex items-center justify-center mb-6 text-emerald-500">
+                <svg className="w-10 h-10" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                </svg>
+              </div>
+              <h2 className="text-2xl font-bold text-slate-800 mb-3">Upload Medical Report</h2>
+              <p className="text-slate-500 mb-8 text-lg">Drag and drop a PDF or image, or click to browse</p>
+              <label className="inline-flex items-center px-8 py-4 bg-emerald-600 text-white rounded-xl hover:bg-emerald-700 hover:shadow-md cursor-pointer transition-all font-bold text-lg">
                 {isUploading ? "Analyzing..." : "Choose File"}
                 <input type="file" className="hidden" onChange={handleFileChange} disabled={isUploading} accept=".pdf,.png,.jpg,.jpeg" />
               </label>
@@ -374,6 +399,46 @@ export default function PatientDashboard() {
                   </div>
                 </div>
 
+
+                  {/* ECG Vision Analysis Card */}
+                  {analysisResult.ecg_findings && analysisResult.ecg_findings.predicted_class !== "N/A" && (
+                    <div className="bg-white p-6 rounded-2xl shadow-sm border border-emerald-100/50 relative overflow-hidden group">
+                      <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-50 rounded-bl-full -z-10 group-hover:scale-110 transition-transform"></div>
+                      
+                      <div className="flex justify-between items-center mb-6">
+                        <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
+                          <svg className="w-5 h-5 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+                          </svg>
+                          ECG Vision Analysis
+                        </h2>
+                        <div className={`px-4 py-1.5 rounded-full text-xs font-bold ${analysisResult.ecg_findings.predicted_class === "NORM" ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-800"}`}>
+                          {analysisResult.ecg_findings.predicted_class === "NORM" ? "NORMAL RHYTHM" : "ABNORMALITY DETECTED"}
+                        </div>
+                      </div>
+                      
+                      <div className="mb-4">
+                        <p className="text-sm text-slate-600 font-medium">Model Confidence: <span className="text-slate-800">{Math.round(analysisResult.ecg_findings.confidence * 100)}%</span></p>
+                        <div className="w-full bg-slate-100 h-2 rounded-full mt-2 overflow-hidden">
+                          <div className={`h-full rounded-full ${analysisResult.ecg_findings.predicted_class === "NORM" ? "bg-emerald-500" : "bg-red-500"}`} style={{width: `${analysisResult.ecg_findings.confidence * 100}%`}}></div>
+                        </div>
+                      </div>
+                      
+                      {analysisResult.ecg_findings.abnormalities && analysisResult.ecg_findings.abnormalities.length > 0 && (
+                        <div className="mt-4 bg-red-50/50 p-4 rounded-xl border border-red-100/50">
+                          <h3 className="text-sm font-semibold text-red-800 mb-2">Visual Findings:</h3>
+                          <ul className="space-y-1.5">
+                            {analysisResult.ecg_findings.abnormalities.map((item: any, idx: number) => (
+                              <li key={idx} className="text-sm text-red-700 flex items-start gap-2">
+                                <span className="text-red-400 mt-0.5">&bull;</span>
+                                {item}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                   <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
                     <h3 className="text-lg font-semibold text-slate-800 mb-4">Extracted Measurements ({analysisResult.measurements_extracted})</h3>

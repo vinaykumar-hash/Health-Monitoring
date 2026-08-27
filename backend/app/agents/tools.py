@@ -24,6 +24,7 @@ KNOWN_MEASUREMENTS = {
     "blood pressure", "systolic", "diastolic",
     "heart rate", "pulse", "temperature", "oxygen saturation", "spo2",
     "bmi", "weight", "height",
+    "hr", "heart rate", "qrs", "qrs duration", "pr", "pr interval", "qt", "qt interval", "qtc", "qtc interval",
 }
 
 def extract_measurements_from_text(text: str) -> list[dict]:

@@ -10,6 +10,7 @@ from app.agents.lab_agent import lab_agent, REFERENCE_RANGES
 from app.agents.trend_agent import trend_agent
 from app.agents.medical_references import get_reference_for_measurement
 from app.agents.risk_agent import risk_agent
+from app.agents.ecg_vision_agent import ecg_vision_agent
 from datetime import date
 
 UPLOAD_DIR = "uploads/"
@@ -159,17 +160,26 @@ async def process_upload(
     # 7. Run Trend Agent
     trend_findings = trend_agent.analyze(db, patient_id, measurement_dicts)
 
-    # 8. Run ECG Agent (only if ECG report)
+    # 8. Run ECG Agent
     ecg_findings = {"predicted_class": "N/A", "confidence": 0.0, "abnormalities": [], "note": "Not an ECG report."}
     if report_type == ReportTypeEnum.ecg:
-        try:
-            from app.agents.ecg_agent import ecg_agent
-            import wfdb
-            # Try loading ECG signal from file
-            signal, _ = wfdb.rdsamp(file_path.rsplit(".", 1)[0])
-            ecg_findings = ecg_agent.analyze(signal.T)
-        except Exception as e:
-            ecg_findings = {"predicted_class": "N/A", "confidence": 0.0, "abnormalities": [], "note": f"ECG analysis skipped: {str(e)}"}
+        if file_path.lower().endswith(('.png', '.jpg', '.jpeg')):
+            # Vision AI for ECG Images
+            ecg_findings = ecg_vision_agent.analyze(file_path)
+        else:
+            # 1D Signal AI for Digital ECGs (.dat / .csv)
+            try:
+                from app.agents.ecg_agent import ecg_agent
+                import wfdb
+                signal, _ = wfdb.rdsamp(file_path.rsplit(".", 1)[0])
+                ecg_findings = ecg_agent.analyze(signal.T)
+            except Exception as e:
+                ecg_findings = {"predicted_class": "N/A", "confidence": 0.0, "abnormalities": [], "note": f"ECG signal analysis skipped: {str(e)}"}
+    else:
+        # 8.5 Auto-detect ECG images if uploaded as blood_test by accident
+        is_ecg_image = any(m["name"] in ["HR", "Heart Rate", "QRS", "PR", "QT", "QTc"] for m in measurement_dicts)
+        if is_ecg_image and file_path.lower().endswith(('.png', '.jpg', '.jpeg')):
+            ecg_findings = ecg_vision_agent.analyze(file_path)
 
     # 9. Run Risk Agent
     risk_assessment = risk_agent.assess(lab_findings, ecg_findings, trend_findings)

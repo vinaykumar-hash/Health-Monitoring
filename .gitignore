@@ -53,3 +53,14 @@ logs/
 # Datasets
 data/
 datasets/
+
+# Dataset & Model Weights
+train/
+test/
+*.pth
+
+# Temporary Scripts
+*.py
+!backend/train_ecg_vision.py
+!backend/app/**/*.py
+!backend/main.py
