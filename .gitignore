@@ -1,0 +1,55 @@
+﻿# Node / Frontend
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/build/
+frontend/.DS_Store
+frontend/*.pem
+
+# Python / Backend
+backend/venv/
+backend/env/
+backend/.env
+backend/__pycache__/
+backend/*.py[cod]
+backend/*.class
+backend/.pytest_cache/
+backend/.coverage
+backend/htmlcov/
+backend/alembic.ini
+
+# Database
+backend/*.db
+backend/*.sqlite3
+
+# Uploads / Media
+backend/uploads/
+backend/temp/
+
+# OS / IDE
+.DS_Store
+.vscode/
+.idea/
+*.suo
+*.user
+
+# Logs
+logs/
+*.log
+
+# Archives
+*.zip
+*.tar
+*.tar.gz
+*.rar
+
+# ML Models
+*.pth
+*.pt
+*.onnx
+*.h5
+*.pb
+
+# Datasets
+data/
+datasets/

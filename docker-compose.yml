@@ -1,0 +1,29 @@
+﻿version: '3.8'
+
+services:
+  db:
+    image: postgres:16
+    container_name: healthagent_db
+    environment:
+      POSTGRES_USER: healthagent
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: healthagent
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: healthagent_qdrant
+    ports:
+      - "6333:6333"
+      - "6334:6334"
+    volumes:
+      - qdrant_data:/qdrant/storage
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  qdrant_data:
