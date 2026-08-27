@@ -1,5 +1,6 @@
 "use client";
 import { useState, useCallback, useEffect } from "react";
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 
 const API = "http://localhost:8000";
 const PATIENT_ID = "00000000-0000-0000-0000-000000000000";
@@ -44,7 +45,7 @@ export default function PatientDashboard() {
       const res = await fetch(API + "/patients/" + PATIENT_ID + "/history");
       if (res.ok) {
         const data = await res.json();
-        setPastReports(data);
+        setPastReports(data.reverse());
       }
     } catch (e) {
       console.error("Failed to fetch history", e);
@@ -250,7 +251,8 @@ export default function PatientDashboard() {
         <a href="/doctor/dashboard" className="text-sm text-emerald-600 hover:underline">Doctor Dashboard</a>
       </header>
 
-            <div className="max-w-7xl mx-auto px-6 py-6">
+            
+      <div className="w-full max-w-[1800px] mx-auto px-6 py-6">
         {selectedMeasurement && (
           <div className="fixed inset-0 bg-slate-900/50 flex items-center justify-center p-4 z-50 overflow-y-auto backdrop-blur-sm">
             <div className="bg-white rounded-2xl shadow-xl max-w-2xl w-full p-6 m-auto">
@@ -325,27 +327,9 @@ export default function PatientDashboard() {
             </div>
           </div>
         )}
-        <div className="flex gap-4 mb-6">
-          <button
-            onClick={() => setActiveTab("upload")}
-            className={"px-5 py-2.5 rounded-xl text-sm font-medium transition-all " + (activeTab === "upload" ? "bg-emerald-600 text-white shadow-lg shadow-emerald-200" : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-50")}
-          >
-            Upload Report
-          </button>
-          <button
-            onClick={() => { setActiveTab("history"); fetchHistory(); }}
-            className={"px-5 py-2.5 rounded-xl text-sm font-medium transition-all flex items-center gap-2 " + (activeTab === "history" ? "bg-emerald-600 text-white shadow-lg shadow-emerald-200" : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-50")}
-          >
-            Past Reports
-            {pastReports.length > 0 && (
-              <span className={"text-xs px-2 py-0.5 rounded-full " + (activeTab === "history" ? "bg-emerald-500 text-white" : "bg-slate-200 text-slate-600")}>{pastReports.length}</span>
-            )}
-          </button>
-        </div>
 
-        {activeTab === "upload" && (
-          <main className="space-y-8">
-            
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          <div className="space-y-8">
             <div className="flex justify-between items-center bg-white p-4 rounded-xl shadow-sm border border-emerald-100/50">
               <h2 className="text-lg font-bold text-slate-800">Select Report Type</h2>
               <div className="flex bg-slate-100 rounded-lg p-1">
@@ -552,11 +536,82 @@ export default function PatientDashboard() {
                 )}
               </div>
             )}
-          </main>
-        )}
+          </div>
+          
+          <div className="space-y-8">
+            
+            <div className="bg-white rounded-3xl p-8 border border-slate-100 shadow-sm h-full">
+              <div className="mb-8">
+                <h2 className="text-2xl font-bold text-slate-800">Health Overview</h2>
+                <p className="text-slate-500">Track your vital biomarkers over time</p>
+              </div>
+              
+              {!pastReports || pastReports.length === 0 || !pastReports[0]?.analysis?.trend_findings?.trends ? (
+                <div className="py-12 text-center bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200">
+                  <p className="text-slate-500 font-medium">No trend data available yet.</p>
+                  <p className="text-sm text-slate-400 mt-1">Upload more reports to generate health charts.</p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+                  {pastReports[0].analysis.trend_findings.trends.map((trend: any, idx: number) => {
+                    const isWorsening = trend.direction === "rising" && trend.measurement !== "HDL Cholesterol"; 
+                    const chartColor = isWorsening ? "#ef4444" : "#10b981";
+                    
+                    return (
+                      <div key={idx} className="border border-slate-100 rounded-2xl p-6 bg-slate-50/50 hover:bg-white hover:shadow-md transition-all duration-300">
+                        <div className="flex justify-between items-start mb-6">
+                          <div>
+                            <h3 className="text-lg font-bold text-slate-800">{trend.measurement}</h3>
+                            <div className="flex items-center gap-2 mt-1">
+                              <span className="text-2xl font-black text-slate-700">{trend.current_value}</span>
+                              <span className={"text-sm font-semibold px-2 py-0.5 rounded-full " + (isWorsening ? "bg-red-100 text-red-600" : "bg-emerald-100 text-emerald-600")}>
+                                {trend.direction === "rising" ? "↑" : trend.direction === "falling" ? "↓" : "→"} {trend.pct_change > 0 ? trend.pct_change + "%" : "Stable"}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                        
+                        <div className="h-[200px] w-full">
+                          <ResponsiveContainer width="100%" height="100%">
+                            <LineChart data={trend.history.slice().reverse()} margin={{ top: 5, right: 5, left: -20, bottom: 0 }}>
+                              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                              <XAxis dataKey="report_id" hide={true} />
+                              <YAxis 
+                                stroke="#94a3b8" 
+                                fontSize={12}
+                                tickLine={false}
+                                axisLine={false}
+                                domain={['dataMin - 10', 'dataMax + 10']}
+                              />
+                              <Tooltip 
+                                contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+                                labelFormatter={() => 'Report'}
+                              />
+                              <Line 
+                                type="monotone" 
+                                dataKey="value" 
+                                stroke={chartColor} 
+                                strokeWidth={3}
+                                dot={{ fill: chartColor, strokeWidth: 2, r: 4 }}
+                                activeDot={{ r: 6, strokeWidth: 0 }}
+                                animationDuration={1500}
+                              />
+                            </LineChart>
+                          </ResponsiveContainer>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
 
-        {activeTab === "history" && (
-          <main className="space-y-4">
+          </div>
+        </div>
+        
+        <div className="mt-16 pt-8 border-t border-slate-200">
+          <h2 className="text-2xl font-bold text-slate-800 mb-6">Past Reports</h2>
+          <div className="space-y-4">
             {pastReports.length === 0 ? (
               <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-12 text-center">
                 <p className="text-slate-500 text-lg">No past reports found.</p>
@@ -609,8 +664,8 @@ export default function PatientDashboard() {
                 );
               })
             )}
-          </main>
-        )}
+          </div>
+        </div>
       </div>
     </div>
   );
