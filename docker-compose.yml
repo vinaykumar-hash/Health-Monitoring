@@ -13,6 +13,11 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U healthagent -d healthagent"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
 
   qdrant:
     image: qdrant/qdrant:latest
@@ -24,6 +29,28 @@ services:
       - qdrant_data:/qdrant/storage
     restart: unless-stopped
 
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: healthagent_app
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql://healthagent:password@db:5432/healthagent
+      - QDRANT_URL=http://qdrant:6333
+      - SECRET_KEY=your-super-secret-key-change-in-production
+      - GROQ_API_KEY=${GROQ_API_KEY:-}
+    depends_on:
+      db:
+        condition: service_healthy
+      qdrant:
+        condition: service_started
+    volumes:
+      - uploads_data:/app/backend/uploads
+
 volumes:
   postgres_data:
   qdrant_data:
+  uploads_data:

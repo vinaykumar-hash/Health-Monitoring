@@ -9,10 +9,15 @@ python-jose[cryptography]
 passlib[bcrypt]
 python-multipart
 pandas
+numpy
 scikit-learn
 xgboost
+joblib
 torch
 torchvision
 tqdm
 wfdb
 email-validator
+pillow
+pymupdf
+pytesseract

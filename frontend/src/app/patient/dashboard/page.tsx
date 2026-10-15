@@ -1,8 +1,8 @@
-"use client";
+﻿"use client";
 import { useState, useCallback, useEffect } from "react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 
-const API = "http://localhost:8000";
+const API = process.env.NEXT_PUBLIC_API_URL || "";
 const PATIENT_ID = "00000000-0000-0000-0000-000000000000";
 
 type RiskLevel = "low" | "moderate" | "high" | "critical";
@@ -670,3 +670,4 @@ export default function PatientDashboard() {
     </div>
   );
 }
+
