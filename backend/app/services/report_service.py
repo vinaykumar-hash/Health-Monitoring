@@ -16,6 +16,16 @@ from datetime import date
 UPLOAD_DIR = "uploads/"
 
 
+def _get_pytesseract():
+    """Import pytesseract and configure the Windows binary path if needed."""
+    import pytesseract
+    if shutil.which("tesseract") is None:
+        win_path = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
+        if os.path.exists(win_path):
+            pytesseract.pytesseract.tesseract_cmd = win_path
+    return pytesseract
+
+
 def _run_ocr(file_path: str) -> str:
     """Extract text from a PDF or image file."""
     ext = file_path.rsplit(".", 1)[-1].lower()
@@ -35,10 +45,9 @@ def _run_ocr(file_path: str) -> str:
         if len(text.strip()) < 150:
             try:
                 import fitz
-                import pytesseract
-                pytesseract.pytesseract.tesseract_cmd = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
                 from PIL import Image
                 import io
+                pytesseract = _get_pytesseract()
                 doc = fitz.open(file_path)
                 for page in doc:
                     pix = page.get_pixmap(dpi=300)
@@ -50,9 +59,8 @@ def _run_ocr(file_path: str) -> str:
 
     elif ext in ("png", "jpg", "jpeg"):
         try:
-            import pytesseract
-            pytesseract.pytesseract.tesseract_cmd = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
             from PIL import Image
+            pytesseract = _get_pytesseract()
             img = Image.open(file_path)
             text = pytesseract.image_to_string(img)
         except Exception as e:
@@ -158,7 +166,9 @@ async def process_upload(
     lab_findings = lab_agent.analyze(measurement_dicts)
 
     # 7. Run Trend Agent
-    trend_findings = trend_agent.analyze(db, patient_id, measurement_dicts)
+    trend_findings = trend_agent.analyze(
+        db, patient_id, measurement_dicts, current_report_id=report.id
+    )
 
     # 8. Run ECG Agent
     ecg_findings = {"predicted_class": "N/A", "confidence": 0.0, "abnormalities": [], "note": "Not an ECG report."}

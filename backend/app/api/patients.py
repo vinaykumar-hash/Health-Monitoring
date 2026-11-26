@@ -15,7 +15,7 @@ def get_patient_timeline(patient_id: uuid.UUID, db: Session = Depends(get_db)):
     reports = (
         db.query(MedicalReport)
         .filter(MedicalReport.patient_id == patient_id)
-        .order_by(MedicalReport.report_date.desc())
+        .order_by(MedicalReport.report_date.desc(), MedicalReport.created_at.desc())
         .all()
     )
     return [
@@ -38,7 +38,7 @@ def get_patient_measurements(patient_id: uuid.UUID, db: Session = Depends(get_db
         db.query(ReportMeasurement)
         .join(MedicalReport)
         .filter(MedicalReport.patient_id == patient_id)
-        .order_by(MedicalReport.report_date.asc())
+        .order_by(MedicalReport.report_date.asc(), MedicalReport.created_at.asc())
         .all()
     )
 
@@ -64,7 +64,7 @@ def get_patient_history(patient_id: uuid.UUID, db: Session = Depends(get_db)):
     reports = (
         db.query(MedicalReport)
         .filter(MedicalReport.patient_id == patient_id)
-        .order_by(MedicalReport.report_date.desc())
+        .order_by(MedicalReport.report_date.desc(), MedicalReport.created_at.desc())
         .all()
     )
 

@@ -1,7 +1,6 @@
-﻿"use client";
+"use client";
 import { useState, useEffect } from "react";
-
-const API = process.env.NEXT_PUBLIC_API_URL || "";
+import { API } from "@/lib/api";
 
 const riskBadge: Record<string, string> = {
   low: "bg-green-100 text-green-800",

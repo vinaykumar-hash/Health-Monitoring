@@ -1,4 +1,4 @@
-﻿# =============================================================================
+# =============================================================================
 # Python / Virtual Environments / Caches
 # =============================================================================
 **/__pycache__/
@@ -8,15 +8,15 @@
 .Python
 build/
 develop-eggs/
-dist/
+/dist/
 downloads/
 eggs/
 .eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
+/lib/
+/lib64/
+/parts/
+/sdist/
+/var/
 wheels/
 share/python-wheels/
 *.egg-info/
@@ -79,22 +79,29 @@ yarn-error.log*
 # Environment Variables & Secrets
 # =============================================================================
 .env
+.env.*
 .env*.local
-.env.development.local
-.env.test.local
-.env.production.local
-backend/.env
-frontend/.env
+backend/.env*
+frontend/.env*
 !*.env.example
+!backend/.env.example
+!frontend/.env.example
 
 # =============================================================================
-# Uploaded Files & Temporary Storage
+# Uploaded Files, Logs & Temporary Storage
 # =============================================================================
 backend/uploads/*
 !backend/uploads/.gitkeep
 backend/temp/
+logs/
+tmp/
+temp/
+*.log
+*.tmp
+*.bak
 *.pdf
 !docs/*.pdf
+Screenshot*.png
 
 # =============================================================================
 # Machine Learning Weights & Checkpoints (>100MB exceeds GitHub limit)
@@ -106,7 +113,8 @@ backend/temp/
 *.h5
 *.pb
 *.ckpt
-backend/app/ml/ecg/weights/*.pth
+!backend/app/ml/ecg/weights/resnet50_vision.pth
+!backend/app/ml/ecg/weights/resnet1d.pth
 !backend/app/ml/ecg/weights/classes.txt
 
 # Datasets
@@ -118,6 +126,7 @@ test/
 # =============================================================================
 # Database & Vector DB storage
 # =============================================================================
+*.sqlite
 *.sqlite3
 *.db
 postgres_data/

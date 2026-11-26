@@ -1,5 +1,5 @@
-﻿from sqlalchemy.orm import Session
-from app.models.report import ReportMeasurement
+from sqlalchemy.orm import Session
+from app.models.report import MedicalReport, ReportMeasurement
 import uuid
 
 
@@ -8,7 +8,13 @@ class TrendAgent:
 
     SIGNIFICANCE_THRESHOLD = 0.10  # 10% change is considered significant
 
-    def analyze(self, db: Session, patient_id: uuid.UUID, current_measurements: list[dict]) -> dict:
+    def analyze(
+        self,
+        db: Session,
+        patient_id: uuid.UUID,
+        current_measurements: list[dict],
+        current_report_id: uuid.UUID | None = None,
+    ) -> dict:
         """
         Compare current measurements against historical data for the same patient.
 
@@ -16,6 +22,8 @@ class TrendAgent:
             db: SQLAlchemy session.
             patient_id: The patient's UUID.
             current_measurements: list of dicts with 'name' and 'value'.
+            current_report_id: Optional UUID of the newly saved report so it is not
+                compared against itself when computing previous_value.
 
         Returns:
             dict with trends list and significant_changes list.
@@ -33,15 +41,15 @@ class TrendAgent:
             except (ValueError, TypeError):
                 continue
 
-            # Query historical measurements for this patient and measurement name
+            # Query historical measurements ordered chronologically (newest first)
             historical = (
                 db.query(ReportMeasurement)
                 .join(ReportMeasurement.report)
                 .filter(
                     ReportMeasurement.name == name,
-                    ReportMeasurement.report.has(patient_id=patient_id),
+                    MedicalReport.patient_id == patient_id,
                 )
-                .order_by(ReportMeasurement.id.desc())
+                .order_by(MedicalReport.report_date.desc(), MedicalReport.created_at.desc())
                 .limit(10)
                 .all()
             )
@@ -58,9 +66,25 @@ class TrendAgent:
                 })
                 continue
 
-            # Build history
             history_values = [{"value": h.value, "report_id": str(h.report_id)} for h in historical]
-            previous_value = historical[0].value
+            previous_entries = [
+                h for h in historical
+                if current_report_id is None or h.report_id != current_report_id
+            ]
+
+            if not previous_entries:
+                trends.append({
+                    "measurement": name,
+                    "current_value": current_value,
+                    "previous_value": None,
+                    "pct_change": 0.0,
+                    "direction": "new",
+                    "is_significant": False,
+                    "history": history_values[:5],
+                })
+                continue
+
+            previous_value = previous_entries[0].value
 
             if previous_value and previous_value != 0:
                 pct_change = (current_value - previous_value) / abs(previous_value)

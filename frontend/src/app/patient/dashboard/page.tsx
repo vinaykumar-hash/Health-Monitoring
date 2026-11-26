@@ -1,8 +1,9 @@
-﻿"use client";
+"use client";
 import { useState, useCallback, useEffect } from "react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
+import { API } from "@/lib/api";
+import { buildBiomarkerTrends } from "@/lib/trends";
 
-const API = process.env.NEXT_PUBLIC_API_URL || "";
 const PATIENT_ID = "00000000-0000-0000-0000-000000000000";
 
 type RiskLevel = "low" | "moderate" | "high" | "critical";
@@ -45,7 +46,7 @@ export default function PatientDashboard() {
       const res = await fetch(API + "/patients/" + PATIENT_ID + "/history");
       if (res.ok) {
         const data = await res.json();
-        setPastReports(data.reverse());
+        setPastReports(data);
       }
     } catch (e) {
       console.error("Failed to fetch history", e);
@@ -97,6 +98,7 @@ export default function PatientDashboard() {
   const riskLevel: RiskLevel = risk?.overall_risk || "low";
   const uploadBoxClass = "border-2 border-dashed rounded-2xl py-24 px-12 min-h-[350px] flex flex-col justify-center items-center text-center transition-all " + (dragOver ? "border-emerald-500 bg-emerald-50 scale-[1.02] shadow-lg" : "border-slate-300 bg-white hover:border-emerald-400 hover:bg-slate-50");
   const riskBannerClass = "p-6 rounded-2xl border-2 " + riskColors[riskLevel];
+  const overviewTrends = buildBiomarkerTrends(pastReports);
 
   const toggleReport = (id: string) => {
     setExpandedReport(expandedReport === id ? null : id);
@@ -546,16 +548,17 @@ export default function PatientDashboard() {
                 <p className="text-slate-500">Track your vital biomarkers over time</p>
               </div>
               
-              {!pastReports || pastReports.length === 0 || !pastReports[0]?.analysis?.trend_findings?.trends ? (
+              {overviewTrends.length === 0 ? (
                 <div className="py-12 text-center bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200">
                   <p className="text-slate-500 font-medium">No trend data available yet.</p>
                   <p className="text-sm text-slate-400 mt-1">Upload more reports to generate health charts.</p>
                 </div>
               ) : (
                 <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-                  {pastReports[0].analysis.trend_findings.trends.map((trend: any, idx: number) => {
+                  {overviewTrends.map((trend, idx) => {
                     const isWorsening = trend.direction === "rising" && trend.measurement !== "HDL Cholesterol"; 
                     const chartColor = isWorsening ? "#ef4444" : "#10b981";
+                    const hasTrendLine = trend.history.length >= 2;
                     
                     return (
                       <div key={idx} className="border border-slate-100 rounded-2xl p-6 bg-slate-50/50 hover:bg-white hover:shadow-md transition-all duration-300">
@@ -563,9 +566,16 @@ export default function PatientDashboard() {
                           <div>
                             <h3 className="text-lg font-bold text-slate-800">{trend.measurement}</h3>
                             <div className="flex items-center gap-2 mt-1">
-                              <span className="text-2xl font-black text-slate-700">{trend.current_value}</span>
+                              <span className="text-2xl font-black text-slate-700">
+                                {trend.current_value}
+                                {trend.unit ? <span className="text-sm font-medium text-slate-400 ml-1">{trend.unit}</span> : null}
+                              </span>
                               <span className={"text-sm font-semibold px-2 py-0.5 rounded-full " + (isWorsening ? "bg-red-100 text-red-600" : "bg-emerald-100 text-emerald-600")}>
-                                {trend.direction === "rising" ? "↑" : trend.direction === "falling" ? "↓" : "→"} {trend.pct_change > 0 ? trend.pct_change + "%" : "Stable"}
+                                {!hasTrendLine
+                                  ? "Baseline"
+                                  : trend.direction === "stable"
+                                    ? "→ Stable"
+                                    : `${trend.direction === "rising" ? "↑" : "↓"} ${Math.abs(trend.pct_change)}%`}
                               </span>
                             </div>
                           </div>
@@ -573,19 +583,19 @@ export default function PatientDashboard() {
                         
                         <div className="h-[200px] w-full">
                           <ResponsiveContainer width="100%" height="100%">
-                            <LineChart data={trend.history.slice().reverse()} margin={{ top: 5, right: 5, left: -20, bottom: 0 }}>
+                            <LineChart data={trend.history} margin={{ top: 5, right: 5, left: -20, bottom: 0 }}>
                               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-                              <XAxis dataKey="report_id" hide={true} />
+                              <XAxis dataKey="label" hide={true} />
                               <YAxis 
                                 stroke="#94a3b8" 
                                 fontSize={12}
                                 tickLine={false}
                                 axisLine={false}
-                                domain={['dataMin - 10', 'dataMax + 10']}
+                                domain={['auto', 'auto']}
                               />
                               <Tooltip 
                                 contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
-                                labelFormatter={() => 'Report'}
+                                labelFormatter={(label) => String(label)}
                               />
                               <Line 
                                 type="monotone" 
@@ -599,6 +609,11 @@ export default function PatientDashboard() {
                             </LineChart>
                           </ResponsiveContainer>
                         </div>
+                        {!hasTrendLine && (
+                          <p className="text-xs text-slate-400 mt-2 text-center">
+                            Upload another report with {trend.measurement} to draw a trend line.
+                          </p>
+                        )}
                       </div>
                     );
                   })}

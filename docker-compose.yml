@@ -1,4 +1,4 @@
-﻿version: '3.8'
+version: '3.8'
 
 services:
   db:
@@ -38,7 +38,7 @@ services:
     ports:
       - "8000:8000"
     environment:
-      - DATABASE_URL=postgresql://healthagent:password@db:5432/healthagent
+      - DATABASE_URL=postgresql+psycopg2://healthagent:password@db:5432/healthagent
       - QDRANT_URL=http://qdrant:6333
       - SECRET_KEY=your-super-secret-key-change-in-production
       - GROQ_API_KEY=${GROQ_API_KEY:-}
